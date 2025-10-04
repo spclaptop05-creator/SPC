@@ -8,14 +8,18 @@ async function throwIfResNotOk(res: Response) {
 }
 
 export async function apiRequest(
-  method: string,
   url: string,
-  data?: unknown | undefined,
+  options?: RequestInit,
 ): Promise<Response> {
+  const sessionId = localStorage.getItem("sessionId");
+  const headers: Record<string, string> = {
+    ...((options?.body && { "Content-Type": "application/json" }) || {}),
+    ...(sessionId && { "x-session-id": sessionId }),
+  };
+
   const res = await fetch(url, {
-    method,
-    headers: data ? { "Content-Type": "application/json" } : {},
-    body: data ? JSON.stringify(data) : undefined,
+    ...options,
+    headers,
     credentials: "include",
   });
 
@@ -29,7 +33,13 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
+    const sessionId = localStorage.getItem("sessionId");
+    const headers: Record<string, string> = {
+      ...(sessionId && { "x-session-id": sessionId }),
+    };
+
     const res = await fetch(queryKey.join("/") as string, {
+      headers,
       credentials: "include",
     });
 

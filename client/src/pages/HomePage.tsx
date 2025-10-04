@@ -2,8 +2,10 @@ import { Hero } from "@/components/Hero";
 import { ServiceCard } from "@/components/ServiceCard";
 import { Bug, Rat, Shield, Bed } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useSeedData } from "@/hooks/use-seed-data";
 
 export default function HomePage() {
+  useSeedData();
   const services = [
     {
       icon: Bug,

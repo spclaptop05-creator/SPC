@@ -1,10 +1,12 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./ThemeToggle";
-import { Shield } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { Shield, LogOut } from "lucide-react";
 
 export function Header() {
   const [location] = useLocation();
+  const { user, logout } = useAuth();
   
   const navItems = [
     { path: "/", label: "Home" },
@@ -40,6 +42,24 @@ export function Header() {
           </nav>
           
           <div className="flex items-center gap-2">
+            {user ? (
+              <>
+                <span className="hidden md:block text-sm text-muted-foreground">
+                  {user.fullName}
+                </span>
+                <Button variant="ghost" size="icon" onClick={logout} data-testid="button-logout">
+                  <LogOut className="h-5 w-5" />
+                </Button>
+              </>
+            ) : (
+              <Link href="/auth">
+                <a>
+                  <Button variant="default" data-testid="button-login-nav">
+                    Login
+                  </Button>
+                </a>
+              </Link>
+            )}
             <ThemeToggle />
           </div>
         </div>

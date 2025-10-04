@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { Server as SocketIOServer } from "socket.io";
+import bcrypt from "bcrypt";
 import { storage } from "./storage";
 import { 
   insertUserSchema, 
@@ -42,7 +43,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Email already registered" });
       }
 
-      const user = await storage.createUser(userData);
+      const hashedPassword = await bcrypt.hash(userData.password, 10);
+      const user = await storage.createUser({
+        ...userData,
+        password: hashedPassword,
+      });
       const sessionId = Math.random().toString(36).substring(7);
       authenticatedSessions.set(sessionId, { id: user.id, role: user.role });
       
@@ -60,7 +65,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { email, password } = req.body;
       const user = await storage.getUserByEmail(email);
       
-      if (!user || user.password !== password) {
+      if (!user) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+
+      const validPassword = await bcrypt.compare(password, user.password);
+      if (!validPassword) {
         return res.status(401).json({ error: "Invalid credentials" });
       }
 
@@ -74,6 +84,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       res.status(400).json({ error: "Login failed" });
     }
+  });
+
+  app.post("/api/auth/logout", async (req: AuthRequest, res: Response) => {
+    const sessionId = req.headers["x-session-id"] as string;
+    if (sessionId) {
+      authenticatedSessions.delete(sessionId);
+    }
+    res.json({ success: true });
   });
 
   app.get("/api/services", async (req: Request, res: Response) => {
@@ -294,9 +312,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await storage.createService(service);
       }
 
+      const hashedPassword = await bcrypt.hash("demo123", 10);
+      const techPassword = await bcrypt.hash("tech123", 10);
+
       const demoUser = await storage.createUser({
         username: "demo",
-        password: "demo123",
+        password: hashedPassword,
         email: "demo@pestguard.com",
         fullName: "Demo Customer",
         phone: "555-0100",
@@ -305,7 +326,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const techUser1 = await storage.createUser({
         username: "mike",
-        password: "tech123",
+        password: techPassword,
         email: "mike@pestguard.com",
         fullName: "Mike Johnson",
         phone: "555-0101",
@@ -314,7 +335,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const techUser2 = await storage.createUser({
         username: "sarah",
-        password: "tech123",
+        password: techPassword,
         email: "sarah@pestguard.com",
         fullName: "Sarah Williams",
         phone: "555-0102",
